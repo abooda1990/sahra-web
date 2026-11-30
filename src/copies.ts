@@ -12,7 +12,7 @@ export function groupCopies<T>(
 ): T[][] {
   const named = list.map((item) => {
     const { title, year } = cleanTitle(nameOf(item));
-    return { item, key: title.toLocaleLowerCase(), year };
+    return { item, key: title.toLowerCase(), year };
   });
 
   const years = new Map<string, Set<number>>();
@@ -21,7 +21,7 @@ export function groupCopies<T>(
       years.set(key, (years.get(key) ?? new Set<number>()).add(year));
   }
 
-  const groups = new Map<String, T[]>();
+  const groups = new Map<string, T[]>();
   named.forEach(({ item, key, year }, i) => {
     const known = years.get(key);
     const sure = year === 0 && known?.size === 1 ? [...known][0] : year;

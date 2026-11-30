@@ -2,7 +2,8 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { episodeUrl, getSeries, getSeriesCategories, type Account, type Category, type Episode, type Series } from "./api";
 import Player from "./Player";
 import { episodeKey ,loadProgress} from "./progress";
-
+import { groupCopies } from "./copies";
+import { language } from "./title";
 import Grid from "./Grid";
 import Row from "./Row";
 import SeriesCard from "./SeriesCard";
@@ -51,6 +52,12 @@ function otherLast(title: string): number {
   return title === "Other" ? 1 : 0;
 }
 
+//rank : the copy to show is the lowest :Arabic first, the extension is per episode, so unlike the 
+// movie there is no mp4 to prefer here
+function rank (s : Series) : number {
+  return language(s.name) === "AR" ? 0 : 1 ;
+}
+
 type Props = { account: Account; query: string };
 
 // SeriesHome shows the series in rows (by genre, category or year, the user picks), the newest
@@ -88,7 +95,10 @@ function SeriesHome({ account, query }: Props) {
     [series],
   );
 
-    const seriesById = useMemo(() => new Map(series.map((s) => [s.series_id, s])), [series]);
+  const copies = useMemo(()=> groupCopies(newest , (s)=> s.name , rank), [newest]); 
+  const unique = useMemo(()=> copies.map((group)=>group[0]) , [copies]) ;
+
+  const seriesById = useMemo(() => new Map(series.map((s) => [s.series_id, s])), [series]);
 
   
 
@@ -96,27 +106,27 @@ function SeriesHome({ account, query }: Props) {
   // rows: [title, series] for each row, in the order to show them
   const rows = useMemo((): [string, Series[]][] => {
     if (view === "category") {
-      const groups = groupBy(newest, (s) => [s.category_id]);
+      const groups = groupBy(unique, (s) => [s.category_id]);
       return categories.flatMap((c): [string, Series[]][] => {
         const list = groups.get(c.category_id);
         return list ? [[c.category_name, list]] : [];
       });
     }
     if (view === "year") {
-      return [...groupBy(newest, yearOf)].sort(
+      return [...groupBy(unique, yearOf)].sort(
         (a, b) => otherLast(a[0]) - otherLast(b[0]) || Number(b[0]) - Number(a[0]),
       );
     }
-    return [...groupBy(newest, genresOf)].sort(
+    return [...groupBy(unique, genresOf)].sort(
       (a, b) => otherLast(a[0]) - otherLast(b[0]) || b[1].length - a[1].length,
     );
-  }, [view, newest, categories]);
+  }, [view, unique, categories]);
 
   const results = useMemo(() => {
     const q = searched.trim().toLocaleLowerCase();
     if (q === "") return [];
-    return newest.filter((s) => s.name.toLocaleLowerCase().includes(q)).slice(0, 60);
-  }, [newest, searched]);
+    return unique.filter((s) => s.name.toLocaleLowerCase().includes(q)).slice(0, 60);
+  }, [unique, searched]);
 
   function cards(list: Series[]) {
     return list.map((s) => <SeriesCard key={s.series_id} series={s} onSelect={setSelected} />);

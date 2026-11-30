@@ -97,6 +97,15 @@ function SeriesHome({ account, query }: Props) {
 
   const copies = useMemo(()=> groupCopies(newest , (s)=> s.name , rank), [newest]); 
   const unique = useMemo(()=> copies.map((group)=>group[0]) , [copies]) ;
+  const copiesOf = useMemo(()=>{
+    const map = new Map<number , Series[]>();
+    for (const group of copies){
+      for (const s of group)  map.set(s.series_id , group);
+    }
+    return map ;
+  },[copies]);
+
+
 
   const seriesById = useMemo(() => new Map(series.map((s) => [s.series_id, s])), [series]);
 
@@ -168,7 +177,8 @@ function SeriesHome({ account, query }: Props) {
       account={account}
       series={selected}
       onPlay={(episode, all) => setPlaying({ episode, all })}
-
+      copies={copiesOf.get(selected.series_id) ?? [selected]}
+      onPick={setSelected}
       onClose={() => setSelected(null)}
     />
   );

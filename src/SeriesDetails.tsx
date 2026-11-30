@@ -1,10 +1,13 @@
 import { getSeriesInfo, type Account, type Episode, type Series } from "./api";
 import { useState, useEffect } from "react";
 import { episodeKey, finished, loadProgress } from "./progress";
+import { language } from "./title";
 
 type Props = {
   account: Account;
   series: Series;
+  copies: Series[];
+  onPick: (copy: Series) => void;
   onPlay: (episode: Episode, all: Episode[]) => void;
   onClose: () => void;
 };
@@ -43,7 +46,7 @@ function upNext(playable: Episode[]): Episode | undefined {
   return finished(p) ? playable[playable.indexOf(last) + 1] : last;
 }
 
-function SeriesDetails({ account, series, onPlay, onClose }: Props) {
+function SeriesDetails({ account, series, copies, onPick, onPlay, onClose }: Props) {
   const [episodes, setEpisodes] = useState<Record<string, Episode[]> | null>(
     null,
   );
@@ -107,6 +110,20 @@ function SeriesDetails({ account, series, onPlay, onClose }: Props) {
         <div>
           <h1 dir="auto">{series.name}</h1>
           <p className="details-meta">{meta}</p>
+                    {copies.length > 1 && (
+            <div className="copies">
+              {copies.map((c) => (
+                <button
+                  key={c.series_id}
+                  className={c.series_id === series.series_id ? "copy current" : "copy"}
+                  title={c.name}
+                  onClick={() => onPick(c)}
+                >
+                  {language(c.name) || "Other"}
+                </button>
+              ))}
+            </div>
+          )}
           {series.plot && <p dir="auto">{series.plot}</p>}
           {series.cast && (
             <p dir="auto">

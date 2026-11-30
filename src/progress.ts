@@ -1,5 +1,10 @@
 // Progress is how far the user watched one movie, saved in the browser
-export type Progress = { time: number; duration: number; at: number ; series?: number};
+export type Progress = {
+  time: number;
+  duration: number;
+  at: number;
+  series?: number;
+};
 
 const storageKey = "sahra.progress";
 
@@ -11,10 +16,9 @@ export function episodeKey(id: string): string {
 }
 
 // finished is true when the user reached the last 5%
-export function finished ( p : Progress): boolean{
+export function finished(p: Progress): boolean {
   return p.time > p.duration * 0.95;
 }
-
 
 // loadProgress gives every movie the user started, by stream_id ({} when nothing is saved)
 export function loadProgress(): Record<string, Progress> {
@@ -30,19 +34,22 @@ export function loadProgress(): Record<string, Progress> {
 // (it was only opened). A finished movie is removed; a finished episode stays, so the series
 // knows to go on with the next one.
 
-
-export function saveProgress(key: string, time: number, duration: number ,  series? : number) {
+export function saveProgress(
+  key: string,
+  time: number,
+  duration: number,
+  series?: number,
+) {
   if (!Number.isFinite(duration) || duration <= 0) return; // length unknown (mkv through ffmpeg
   const all = loadProgress();
-  if (time < 60 || time > duration * 0.95 && series === undefined){
+  if (time < 60 || (time > duration * 0.95 && series === undefined)) {
     delete all[key];
+  } else {
+    all[key] = { time, duration, at: Date.now(), series };
   }
-  else{
-    all [key] = {time , duration , at : Date.now(), series};
-  }
-  try{
-    localStorage.setItem(storageKey , JSON.stringify(all));
-  }catch{
-         // storage blocked: nothing is remembered
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(all));
+  } catch {
+    // storage blocked: nothing is remembered
   }
 }

@@ -46,7 +46,14 @@ function upNext(playable: Episode[]): Episode | undefined {
   return finished(p) ? playable[playable.indexOf(last) + 1] : last;
 }
 
-function SeriesDetails({ account, series, copies, onPick, onPlay, onClose }: Props) {
+function SeriesDetails({
+  account,
+  series,
+  copies,
+  onPick,
+  onPlay,
+  onClose,
+}: Props) {
   const [episodes, setEpisodes] = useState<Record<string, Episode[]> | null>(
     null,
   );
@@ -110,12 +117,14 @@ function SeriesDetails({ account, series, copies, onPick, onPlay, onClose }: Pro
         <div>
           <h1 dir="auto">{series.name}</h1>
           <p className="details-meta">{meta}</p>
-                    {copies.length > 1 && (
+          {copies.length > 1 && (
             <div className="copies">
               {copies.map((c) => (
                 <button
                   key={c.series_id}
-                  className={c.series_id === series.series_id ? "copy current" : "copy"}
+                  className={
+                    c.series_id === series.series_id ? "copy current" : "copy"
+                  }
                   title={c.name}
                   onClick={() => onPick(c)}
                 >

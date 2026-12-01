@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { episodeUrl, getSeries, getSeriesCategories, type Account, type Category, type Episode, type Series } from "./api";
+import { episodeUrl, getSeries,getSeriesGenres ,getSeriesCategories, type Account, type Category,type SeriesGenres, type Episode, type Series } from "./api";
 import Player from "./Player";
 import { episodeKey ,loadProgress} from "./progress";
 import { groupCopies } from "./copies";
@@ -8,6 +8,8 @@ import Grid from "./Grid";
 import Row from "./Row";
 import SeriesCard from "./SeriesCard";
 import SeriesDetails from "./SeriesDetails";
+import { genreId, genreName } from "./genres";
+
 
 type View = "genre" | "category" | "year";
 
@@ -33,18 +35,25 @@ function groupBy(list: Series[], keysOf: (series: Series) => string[]): Map<stri
   return groups;
 }
 
-// genresOf splits the provider's genre text ("Crime, Drama") into names; none gives "Other"
-function genresOf(series: Series): string[] {
-  const names = (series.genre ?? "")
-    .split(",")
-    .map((g) => g.trim())
-    .filter(Boolean);
-  return names.length > 0 ? names : ["Other"];
+// genresOf gives a series' one genre (the first, so it shows in one row only): TMDB's when
+// cmd/seriesgenres found it, else the first name we know in the provider's text, else "Other"
+function genresOf(series: Series , extra : SeriesGenres): string[] {
+    let ids : number[] = extra[series.series_id]?.genres ?? [];
+    if (ids.length === 0 ){
+      ids = (series.genre ?? "")
+      .split(/[,/]/)
+      .map(genreId)
+      .filter((id) => id !== undefined);
+    }
+      return ids.length > 0 ? [genreName(ids[0])] : ["Other"];
+
 }
 
-// yearOf gives the year the series started ("2020-03-23" -> "2020"), or "Other"
-function yearOf(series: Series): string[] {
-  return [series.releaseDate?.match(/^\d{4}/)?.[0] ?? "Other"];
+// yearOf gives the year the series started: the provider's ("2020-03-23" -> "2020"), else
+// TMDB's, else "Other"
+function yearOf(series: Series, extra: SeriesGenres): string[] {
+  const year = series.releaseDate?.match(/^\d{4}/)?.[0] ?? extra[series.series_id]?.year;
+  return [year ? String(year) : "Other"];
 }
 
 // otherLast is 1 for the "Other" row, so sorting by it puts that row at the bottom
@@ -65,6 +74,7 @@ type Props = { account: Account; query: string };
 function SeriesHome({ account, query }: Props) {
   const [series, setSeries] = useState<Series[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+    const [extra, setExtra] = useState<SeriesGenres>({});
   const [error, setError] = useState("");
   const [view, setView] = useState<View>("genre");
   const [selected,setSelected]= useState<Series | null>(null);
@@ -75,11 +85,12 @@ function SeriesHome({ account, query }: Props) {
 
   useEffect(() => {
     let ignore = false;
-    Promise.all([getSeries(account), getSeriesCategories(account)])
-      .then(([s, c]) => {
+    Promise.all([getSeries(account), getSeriesCategories(account) ,getSeriesGenres(account)])
+      .then(([s, c,g]) => {
         if (!ignore) {
           setSeries(s);
           setCategories(c);
+          setExtra(g)
         }
       })
       .catch((err) => {
@@ -122,14 +133,14 @@ function SeriesHome({ account, query }: Props) {
       });
     }
     if (view === "year") {
-      return [...groupBy(unique, yearOf)].sort(
+      return [...groupBy(unique, (s)=> yearOf(s ,extra))].sort(
         (a, b) => otherLast(a[0]) - otherLast(b[0]) || Number(b[0]) - Number(a[0]),
       );
     }
-    return [...groupBy(unique, genresOf)].sort(
+    return [...groupBy(unique, (s)=>genresOf(s, extra))].sort(
       (a, b) => otherLast(a[0]) - otherLast(b[0]) || b[1].length - a[1].length,
     );
-  }, [view, unique, categories]);
+  }, [view, unique, categories , extra]);
 
   const results = useMemo(() => {
     const q = searched.trim().toLocaleLowerCase();

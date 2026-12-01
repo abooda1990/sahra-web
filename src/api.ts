@@ -43,6 +43,18 @@ function list<T>(account: Account, action: string): Promise<T[]> {
   return request<T[]>(account, { action }, action);
 }
 
+// byId asks our server for a file it may not have (genres): {} when it is missing or fails,
+// so the site still works without it
+async function byId<T>(account : Account , path : string) : Promise<Record<string , T>>{
+  const params = new URLSearchParams(account);
+  try{
+    const res = await fetch(`${path}?${params}`);
+    return res.ok ? await res.json() : {}
+  }catch {
+    return {};
+  }
+}
+
 export type Category = {
   category_id: string;
   category_name: string;
@@ -95,14 +107,8 @@ export function getMovieInfo(account: Account, movie: Movie): Promise<MovieInfo>
 export type Genres = Record<string, number[]>;
 
 // getGenres gives {} when the server has no genres, so the site falls back to the categories
-export async function getGenres(account: Account): Promise<Genres> {
-  const params = new URLSearchParams(account);
-  try {
-    const res = await fetch(`/web/genres?${params}`);
-    return res.ok ? await res.json() : {};
-  } catch {
-    return {};
-  }
+export function getGenres(account: Account): Promise<Genres> {
+  return byId<number[]>(account, "/web/genres");
 }
 
 // posterUrl asks our server for the movie's TMDB poster (it redirects to the image, or 404)
@@ -156,6 +162,12 @@ export function getSeriesInfo(account: Account, series: Series): Promise<SeriesI
     { action: "get_series_info", series_id: String(series.series_id) },
     "the series",
   );
+}
+// SeriesGenres maps a series' id to its TMDB TV genres and first year: {"11903": {"genres": [18], "year": 2026}}
+export type SeriesGenres = Record<string, { genres: number[]; year?: number }>;
+
+export function getSeriesGenres(account: Account): Promise<SeriesGenres> {
+  return byId(account, "/web/series-genres");
 }
 
 /* ==========================================================================

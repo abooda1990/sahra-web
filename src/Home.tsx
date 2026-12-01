@@ -15,7 +15,7 @@ import { genreName, lastGenres } from "./genres";
 import MovieCard from "./MovieCard";
 import { loadProgress } from "./progress";
 import Grid from "./Grid";
-import {  language } from "./title";
+import { language } from "./title";
 import { groupCopies } from "./copies";
 
 // isMatch: a football match is never grouped, two matches can share a name
@@ -74,17 +74,20 @@ function Home({ account, query }: Props) {
     [movies],
   );
 
-    // copies: each movie's copies, the best first (football matches stay alone)
+  // copies: each movie's copies, the best first (football matches stay alone)
   const copies = useMemo(
-    () => groupCopies(newest, (m) => m.name, rank, (m) => isMatch(m, genres)),
+    () =>
+      groupCopies(
+        newest,
+        (m) => m.name,
+        rank,
+        (m) => isMatch(m, genres),
+      ),
     [newest, genres],
   );
 
   // unique: one movie for each group, its best copy
-  const unique = useMemo(
-    () => copies.map((group) => group[0]),
-    [copies],
-  );
+  const unique = useMemo(() => copies.map((group) => group[0]), [copies]);
 
   //copiesOf : a movie's stream_id -> all the copies of that movie (for the buttons Details)
   const copiesOf = useMemo(() => {
@@ -120,14 +123,12 @@ function Home({ account, query }: Props) {
     const groups = new Map<number, Movie[]>();
     if (Object.keys(genres).length === 0) return [];
     for (const m of unique) {
-      const ids = genres[String(m.stream_id)] ?? [];
-      for (const id of ids.length > 0 ? ids : [0]) {
-        const group = groups.get(id);
-        if (group) {
-          group.push(m);
-        } else {
-          groups.set(id, [m]);
-        }
+      const id = genres[String(m.stream_id)]?.[0] ?? [];
+      const group = groups.get(id);
+      if (group) {
+        group.push(m);
+      } else {
+        groups.set(id, [m]);
       }
     }
     return [...groups].sort((a, b) => {
@@ -174,8 +175,8 @@ function Home({ account, query }: Props) {
   if (categories.length === 0) return <p>Loading...</p>;
 
   const progress = loadProgress();
-  
-   const watching = Object.entries(progress)
+
+  const watching = Object.entries(progress)
     .filter(([, p]) => p.series === undefined)
     .sort((a, b) => b[1].at - a[1].at)
     .map(([id]) => movieById.get(Number(id)))

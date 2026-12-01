@@ -1,7 +1,17 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { episodeUrl, getSeries,getSeriesGenres ,getSeriesCategories, type Account, type Category,type SeriesGenres, type Episode, type Series } from "./api";
+import {
+  episodeUrl,
+  getSeries,
+  getSeriesGenres,
+  getSeriesCategories,
+  type Account,
+  type Category,
+  type SeriesGenres,
+  type Episode,
+  type Series,
+} from "./api";
 import Player from "./Player";
-import { episodeKey ,loadProgress} from "./progress";
+import { episodeKey, loadProgress } from "./progress";
 import { groupCopies } from "./copies";
 import { language } from "./title";
 import Grid from "./Grid";
@@ -9,7 +19,6 @@ import Row from "./Row";
 import SeriesCard from "./SeriesCard";
 import SeriesDetails from "./SeriesDetails";
 import { genreId, genreName } from "./genres";
-
 
 type View = "genre" | "category" | "year";
 
@@ -20,7 +29,10 @@ const views: { id: View; label: string }[] = [
 ];
 
 // groupBy puts each series in every group keysOf gives it, keeping the order of the list
-function groupBy(list: Series[], keysOf: (series: Series) => string[]): Map<string, Series[]> {
+function groupBy(
+  list: Series[],
+  keysOf: (series: Series) => string[],
+): Map<string, Series[]> {
   const groups = new Map<string, Series[]>();
   for (const s of list) {
     for (const key of keysOf(s)) {
@@ -35,25 +47,34 @@ function groupBy(list: Series[], keysOf: (series: Series) => string[]): Map<stri
   return groups;
 }
 
-// genresOf gives a series' one genre (the first, so it shows in one row only): TMDB's when
-// cmd/seriesgenres found it, else the first name we know in the provider's text, else "Other"
-function genresOf(series: Series , extra : SeriesGenres): string[] {
-    let ids : number[] = extra[series.series_id]?.genres ?? [];
-    if (ids.length === 0 ){
-      ids = (series.genre ?? "")
-      .split(/[,/]/)
-      .map(genreId)
-      .filter((id) => id !== undefined);
-    }
-      return ids.length > 0 ? [genreName(ids[0])] : ["Other"];
-
+// genreIds gives a series' genre ids: TMDB's when cmd/seriesgenres found them, else the names we
+// know in the provider's text ("Crime, Drama" or "Crime / Drama"). Empty when there are none.
+function genreIds(series: Series, extra: SeriesGenres): number[] {
+  const ids = extra[series.series_id]?.genres ?? [];
+  if (ids.length > 0) return ids;
+  const fromText = (series.genre ?? "")
+    .split(/[,/]/)
+    .map(genreId)
+    .filter((id) => id !== undefined);
+  return [...new Set(fromText)];
 }
 
-// yearOf gives the year the series started: the provider's ("2020-03-23" -> "2020"), else
-// TMDB's, else "Other"
+// genresOf gives the row a series goes in: its first genre, so it shows in one row only
+function genresOf(series: Series, extra: SeriesGenres): string[] {
+  const ids = genreIds(series, extra);
+  return [ids.length > 0 ? genreName(ids[0]) : "Other"];
+}
+
+// startYear is the year the series started: the provider's ("2020-03-23" -> "2020"), else TMDB's
+function startYear(series: Series, extra: SeriesGenres): string | undefined {
+  const year =
+    series.releaseDate?.match(/^\d{4}/)?.[0] ?? extra[series.series_id]?.year;
+  return year ? String(year) : undefined;
+}
+
+// yearOf gives the row a series goes in by year
 function yearOf(series: Series, extra: SeriesGenres): string[] {
-  const year = series.releaseDate?.match(/^\d{4}/)?.[0] ?? extra[series.series_id]?.year;
-  return [year ? String(year) : "Other"];
+  return [startYear(series, extra) ?? "Other"];
 }
 
 // otherLast is 1 for the "Other" row, so sorting by it puts that row at the bottom
@@ -61,10 +82,10 @@ function otherLast(title: string): number {
   return title === "Other" ? 1 : 0;
 }
 
-//rank : the copy to show is the lowest :Arabic first, the extension is per episode, so unlike the 
+//rank : the copy to show is the lowest :Arabic first, the extension is per episode, so unlike the
 // movie there is no mp4 to prefer here
-function rank (s : Series) : number {
-  return language(s.name) === "AR" ? 0 : 1 ;
+function rank(s: Series): number {
+  return language(s.name) === "AR" ? 0 : 1;
 }
 
 type Props = { account: Account; query: string };
@@ -74,27 +95,38 @@ type Props = { account: Account; query: string };
 function SeriesHome({ account, query }: Props) {
   const [series, setSeries] = useState<Series[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-    const [extra, setExtra] = useState<SeriesGenres>({});
+  const [extra, setExtra] = useState<SeriesGenres>({});
   const [error, setError] = useState("");
   const [view, setView] = useState<View>("genre");
-  const [selected,setSelected]= useState<Series | null>(null);
-  const [playing, setPlaying] = useState<{ episode: Episode; all: Episode[] } | null>(null);
+  const [selected, setSelected] = useState<Series | null>(null);
+  const [playing, setPlaying] = useState<{
+    episode: Episode;
+    all: Episode[];
+  } | null>(null);
 
-  const [expanded, setExpanded] = useState<{ title: string; series: Series[] } | null>(null);
+  const [expanded, setExpanded] = useState<{
+    title: string;
+    series: Series[];
+  } | null>(null);
   const searched = useDeferredValue(query);
 
   useEffect(() => {
     let ignore = false;
-    Promise.all([getSeries(account), getSeriesCategories(account) ,getSeriesGenres(account)])
-      .then(([s, c,g]) => {
+    Promise.all([
+      getSeries(account),
+      getSeriesCategories(account),
+      getSeriesGenres(account),
+    ])
+      .then(([s, c, g]) => {
         if (!ignore) {
           setSeries(s);
           setCategories(c);
-          setExtra(g)
+          setExtra(g);
         }
       })
       .catch((err) => {
-        if (!ignore) setError(err instanceof Error ? err.message : "Could not load");
+        if (!ignore)
+          setError(err instanceof Error ? err.message : "Could not load");
       });
     return () => {
       ignore = true;
@@ -102,26 +134,30 @@ function SeriesHome({ account, query }: Props) {
   }, [account]);
 
   const newest = useMemo(
-    () => [...series].sort((a, b) => Number(b.last_modified) - Number(a.last_modified)),
+    () =>
+      [...series].sort(
+        (a, b) => Number(b.last_modified) - Number(a.last_modified),
+      ),
     [series],
   );
 
-  const copies = useMemo(()=> groupCopies(newest , (s)=> s.name , rank), [newest]); 
-  const unique = useMemo(()=> copies.map((group)=>group[0]) , [copies]) ;
-  const copiesOf = useMemo(()=>{
-    const map = new Map<number , Series[]>();
-    for (const group of copies){
-      for (const s of group)  map.set(s.series_id , group);
+  const copies = useMemo(
+    () => groupCopies(newest, (s) => s.name, rank),
+    [newest],
+  );
+  const unique = useMemo(() => copies.map((group) => group[0]), [copies]);
+  const copiesOf = useMemo(() => {
+    const map = new Map<number, Series[]>();
+    for (const group of copies) {
+      for (const s of group) map.set(s.series_id, group);
     }
-    return map ;
-  },[copies]);
+    return map;
+  }, [copies]);
 
-
-
-  const seriesById = useMemo(() => new Map(series.map((s) => [s.series_id, s])), [series]);
-
-  
-
+  const seriesById = useMemo(
+    () => new Map(series.map((s) => [s.series_id, s])),
+    [series],
+  );
 
   // rows: [title, series] for each row, in the order to show them
   const rows = useMemo((): [string, Series[]][] => {
@@ -133,25 +169,30 @@ function SeriesHome({ account, query }: Props) {
       });
     }
     if (view === "year") {
-      return [...groupBy(unique, (s)=> yearOf(s ,extra))].sort(
-        (a, b) => otherLast(a[0]) - otherLast(b[0]) || Number(b[0]) - Number(a[0]),
+      return [...groupBy(unique, (s) => yearOf(s, extra))].sort(
+        (a, b) =>
+          otherLast(a[0]) - otherLast(b[0]) || Number(b[0]) - Number(a[0]),
       );
     }
-    return [...groupBy(unique, (s)=>genresOf(s, extra))].sort(
+    return [...groupBy(unique, (s) => genresOf(s, extra))].sort(
       (a, b) => otherLast(a[0]) - otherLast(b[0]) || b[1].length - a[1].length,
     );
-  }, [view, unique, categories , extra]);
+  }, [view, unique, categories, extra]);
 
   const results = useMemo(() => {
     const q = searched.trim().toLocaleLowerCase();
     if (q === "") return [];
-    return unique.filter((s) => s.name.toLocaleLowerCase().includes(q)).slice(0, 60);
+    return unique
+      .filter((s) => s.name.toLocaleLowerCase().includes(q))
+      .slice(0, 60);
   }, [unique, searched]);
 
   function cards(list: Series[]) {
-    return list.map((s) => <SeriesCard key={s.series_id} series={s} onSelect={setSelected} />);
+    return list.map((s) => (
+      <SeriesCard key={s.series_id} series={s} onSelect={setSelected} />
+    ));
   }
-    // watching: the series with an episode in progress, the one watched last first
+  // watching: the series with an episode in progress, the one watched last first
   const watching = [
     ...new Set(
       Object.values(loadProgress())
@@ -163,8 +204,7 @@ function SeriesHome({ account, query }: Props) {
     .map((id) => seriesById.get(id as number))
     .filter((s) => s !== undefined);
 
-
-    if (playing) {
+  if (playing) {
     const { episode, all } = playing;
     const next = all[all.indexOf(episode) + 1];
     return (
@@ -182,21 +222,20 @@ function SeriesHome({ account, query }: Props) {
   }
 
   if (selected) {
-  return (
-    <SeriesDetails
-      key={selected.series_id}
-      account={account}
-      series={selected}
-      onPlay={(episode, all) => setPlaying({ episode, all })}
-      copies={copiesOf.get(selected.series_id) ?? [selected]}
-      onPick={setSelected}
-      onClose={() => setSelected(null)}
-    />
-  );
-}
-
-
-
+    return (
+      <SeriesDetails
+        key={selected.series_id}
+        account={account}
+        series={selected}
+        onPlay={(episode, all) => setPlaying({ episode, all })}
+        copies={copiesOf.get(selected.series_id) ?? [selected]}
+        onPick={setSelected}
+        onClose={() => setSelected(null)}
+        genres={genreIds(selected, extra).map((id) => genreName(id))}
+        year={startYear(selected, extra)}
+      />
+    );
+  }
 
   if (error) return <p>{error}</p>;
   if (categories.length === 0) return <p>Loading...</p>;
@@ -225,7 +264,9 @@ function SeriesHome({ account, query }: Props) {
 
   return (
     <main>
-       {watching.length > 0 && <Row title="Continue watching">{cards(watching)}</Row>}
+      {watching.length > 0 && (
+        <Row title="Continue watching">{cards(watching)}</Row>
+      )}
 
       <div className="views">
         {views.map((v) => (

@@ -123,7 +123,7 @@ function Home({ account, query }: Props) {
     const groups = new Map<number, Movie[]>();
     if (Object.keys(genres).length === 0) return [];
     for (const m of unique) {
-      const id = genres[String(m.stream_id)]?.[0] ?? [];
+      const id = genres[String(m.stream_id)]?.[0] ?? 0;
       const group = groups.get(id);
       if (group) {
         group.push(m);

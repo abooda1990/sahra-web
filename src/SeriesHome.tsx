@@ -11,7 +11,7 @@ import {
   type Series,
 } from "./api";
 import Player from "./Player";
-import { episodeKey, loadProgress } from "./progress";
+import { episodeKey, loadProgress , finished , forgetSeries} from "./progress";
 import { groupCopies } from "./copies";
 import { language } from "./title";
 import Grid from "./Grid";
@@ -207,16 +207,23 @@ function SeriesHome({ account, query }: Props) {
   if (playing) {
     const { episode, all } = playing;
     const next = all[all.indexOf(episode) + 1];
+    const series =selected?.series_id ;
+    function closePlayer(){
+      const p = loadProgress()[episodeKey(episode.id)];
+        if (!next && p && finished(p) && series !== undefined) forgetSeries(series);
+      setPlaying(null);
+
+    }
     return (
       <Player
-        key={episode.id}
+         key={episode.id}
         url={(start) => episodeUrl(account, episode, start)}
         direct={episode.container_extension === "mp4"}
         duration={episode.info?.duration_secs ?? 0}
         progressKey={episodeKey(episode.id)}
-        series={selected?.series_id}
-        onEnded={() => setPlaying(next ? { episode: next, all } : null)}
-        onClose={() => setPlaying(null)}
+        series={series}
+        onEnded={() => (next ? setPlaying({ episode: next, all }) : closePlayer())}
+        onClose={closePlayer}
       />
     );
   }

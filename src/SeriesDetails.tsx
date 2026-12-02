@@ -6,7 +6,7 @@ import { language } from "./title";
 type Props = {
   account: Account;
   series: Series;
-  genres: string[]; 
+  genres: string[];
   year?: string;
   copies: Series[];
   onPick: (copy: Series) => void;
@@ -100,7 +100,7 @@ function SeriesDetails({
   const first = resume ?? playable[0];
 
   const rating = Number(series.rating);
-   const meta = [year, genres.join(", "), rating > 0 ? `★ ${rating}` : ""]
+  const meta = [year, genres.join(", "), rating > 0 ? `★ ${rating}` : ""]
     .filter(Boolean)
     .join(" · ");
 

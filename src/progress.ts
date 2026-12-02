@@ -30,6 +30,16 @@ export function loadProgress(): Record<string, Progress> {
   }
 }
 
+
+//store saves all the progress back, nothing is kept when the browser blocks store
+function store (all : Record<string , Progress>){
+  try{
+    localStorage.setItem(storageKey , JSON.stringify(all));
+  }catch{
+    //storage blocked : nothing is remembered
+  }
+}
+
 // saveProgress remembers where the user is in a movie or an episode. The first minute is not kept
 // (it was only opened). A finished movie is removed; a finished episode stays, so the series
 // knows to go on with the next one.
@@ -47,9 +57,15 @@ export function saveProgress(
   } else {
     all[key] = { time, duration, at: Date.now(), series };
   }
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(all));
-  } catch {
-    // storage blocked: nothing is remembered
+  store(all);
+}
+
+//forgetSeries removes what was saved for every episode of one series, once its last episode is 
+//finished. it leaves Continue watching and plays again from the first episode
+export function forgetSeries(series : number){
+  const all = loadProgress();
+  for (const [key , p] of Object.entries(all)){
+    if (p.series === series) delete all[key];
   }
+  store(all)
 }

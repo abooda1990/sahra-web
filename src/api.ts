@@ -84,6 +84,7 @@ export type MovieInfo = {
     rating?: number | string;
     backdrop_path?: string[];
     video?: { codec_name: string };
+    youtube_trailer?: string; 
   };
 };
 

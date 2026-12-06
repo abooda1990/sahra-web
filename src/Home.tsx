@@ -3,6 +3,8 @@ import {
   getCategories,
   getGenres,
   getMovies,
+  getMovieInfo,
+  type MovieInfo,
   type Account,
   type Category,
   type Genres,
@@ -15,8 +17,9 @@ import { genreName, lastGenres } from "./genres";
 import MovieCard from "./MovieCard";
 import { loadProgress } from "./progress";
 import Grid from "./Grid";
-import { language } from "./title";
+import { cleanTitle, language } from "./title";
 import { groupCopies } from "./copies";
+import Hero from "./Hero";
 
 // isMatch: a football match is never grouped, two matches can share a name
 function isMatch(m: Movie, genres: Genres): boolean {
@@ -31,6 +34,9 @@ function rank(m: Movie): number {
   );
 }
 
+// Featured is a movie in the hero, with its info (plot, backdrop) asked for it
+type Featured = { movie: Movie; info: MovieInfo["info"] };
+
 type Props = { account: Account; query: string };
 
 function Home({ account, query }: Props) {
@@ -39,6 +45,7 @@ function Home({ account, query }: Props) {
   const [genres, setGenres] = useState<Genres>({});
   const [selected, setSelected] = useState<Movie | null>(null);
   const [playing, setPlaying] = useState<Movie | null>(null);
+  const [featured, setFeatured] = useState<Featured[]>([]);
   const [error, setError] = useState("");
   const searched = useDeferredValue(query);
   const [expanded, setExpanded] = useState<{
@@ -147,6 +154,40 @@ function Home({ account, query }: Props) {
       .slice(0, 60);
   }, [unique, searched]);
 
+  const fresh = useMemo(
+    () =>
+      unique
+        .filter((m) => {
+          const ids = genres[String(m.stream_id)];
+          return ids !== undefined && ids.length > 0 && !ids.includes(-1);
+        })
+        .slice(0, 8),
+    [unique, genres],
+  );
+
+  useEffect(() => {
+    if (fresh.length === 0) return;
+    let ignore = false;
+    Promise.all(
+      fresh.map((movie) =>
+        getMovieInfo(account, movie)
+          .then((r) => ({ movie, info: r.info }))
+          .catch(() => null),
+      ),
+    ).then((list) => {
+      if (ignore) return;
+      setFeatured(
+        list
+          .filter((f) => f !== null)
+          .filter((f) => f.info.backdrop_path?.[0])
+          .slice(0, 5),
+      );
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [account, fresh]);
+
   if (playing) {
     return (
       <MoviePlayer
@@ -212,6 +253,24 @@ function Home({ account, query }: Props) {
     window.scrollTo(0, 0);
   }
 
+  // slideOf: what the hero shows for a movie
+  function slideOf({ movie, info }: Featured) {
+    const rating = Number(info.rating);
+    return {
+      title: cleanTitle(movie.name).title,
+      meta: [
+        info.year,
+        genreName(genres[String(movie.stream_id)]?.[0] ?? 0),
+        rating > 0 ? `★ ${rating}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      plot: info.plot,
+      image: info.backdrop_path?.[0] ?? movie.stream_icon,
+      trailer: info.youtube_trailer,
+    };
+  }
+
   const rows =
     byGenre.length > 0
       ? byGenre.map(([id, inGenre]) => (
@@ -241,6 +300,13 @@ function Home({ account, query }: Props) {
     <main>
       {query.trim() === "" ? (
         <>
+          <Hero
+            items={featured}
+            slideOf={slideOf}
+            onPlay={(f) => setPlaying(f.movie)}
+            onInfo={(f) => setSelected(f.movie)}
+          />
+
           {watching.length > 0 && (
             <Row title="Continue watching">{cards(watching, setPlaying)}</Row>
           )}

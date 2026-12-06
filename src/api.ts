@@ -133,6 +133,9 @@ export type Series = {
   cast?: string;
   genre?: string; // "Crime, Drama"
   releaseDate?: string; // "2020-03-23"
+  backdrop_path?: string[] ;
+  youtube_trailer : string;
+
 };
 
 export type Episode = {

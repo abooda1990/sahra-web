@@ -3,6 +3,7 @@ import {
   episodeUrl,
   getSeries,
   getSeriesGenres,
+  getSeriesInfo,
   getSeriesCategories,
   type Account,
   type Category,
@@ -11,14 +12,16 @@ import {
   type Series,
 } from "./api";
 import Player from "./Player";
-import { episodeKey, loadProgress , finished , forgetSeries} from "./progress";
+import { episodeKey, loadProgress, finished, forgetSeries } from "./progress";
 import { groupCopies } from "./copies";
-import { language } from "./title";
+import { language, cleanTitle } from "./title";
 import Grid from "./Grid";
 import Row from "./Row";
 import SeriesCard from "./SeriesCard";
 import SeriesDetails from "./SeriesDetails";
 import { genreId, genreName } from "./genres";
+import Hero from "./Hero";
+import { playableOf, upNext } from "./episodes";
 
 type View = "genre" | "category" | "year";
 
@@ -88,6 +91,13 @@ function rank(s: Series): number {
   return language(s.name) === "AR" ? 0 : 1;
 }
 
+//backdropOf is a series' wide picture, "" when there is none or the provider gave a poster
+// (TMDB' poster sizes look like "w600_and_h900_bestv2")
+function backdropOf(series: Series): string {
+  const url = series.backdrop_path?.[0] ?? "";
+  return url.includes("_and_h") ? "" : url;
+}
+
 type Props = { account: Account; query: string };
 
 // SeriesHome shows the series in rows (by genre, category or year, the user picks), the newest
@@ -100,6 +110,7 @@ function SeriesHome({ account, query }: Props) {
   const [view, setView] = useState<View>("genre");
   const [selected, setSelected] = useState<Series | null>(null);
   const [playing, setPlaying] = useState<{
+    show: Series;
     episode: Episode;
     all: Episode[];
   } | null>(null);
@@ -187,11 +198,52 @@ function SeriesHome({ account, query }: Props) {
       .slice(0, 60);
   }, [unique, searched]);
 
+  // featured: the newest series with a wide picture, for the hero. The list has the plot, the
+  // picture and the trailer already: no requests, unlike the movies
+  const featured = useMemo(
+    () => unique.filter((s) => backdropOf(s) !== "").slice(0, 5),
+    [unique],
+  );
+
   function cards(list: Series[]) {
     return list.map((s) => (
       <SeriesCard key={s.series_id} series={s} onSelect={setSelected} />
     ));
   }
+
+  // slideOf : what the hero shows for a series. Some plots come with backslashes(\""), droped
+  function slideOf(s: Series) {
+    const rating = Number(s.rating);
+    const ids = genreIds(s, extra);
+    return {
+      title: cleanTitle(s.name).title,
+      meta: [
+        startYear(s, extra),
+        ids.length > 0 ? genreName(ids[0]) : "",
+        rating > 0 ? `★ ${rating}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      plot: s.plot?.replace(/\\/g, ""),
+      image: backdropOf(s),
+      trailer: s.youtube_trailer,
+    };
+  }
+
+  // playSeries plays a series from the hero: where the user stopped, else the first episode.
+  // When its episodes cannot be loaded, or none plays in a browser, the details open instead.
+  async function playSeries(show: Series) {
+    try {
+      const info = await getSeriesInfo(account, show);
+      const playable = playableOf(info.episodes);
+      const episode = upNext(playable) ?? playable[0];
+      if (episode) setPlaying({ show, episode, all: playable });
+      else setSelected(show);
+    } catch {
+      setSelected(show);
+    }
+  }
+
   // watching: the series with an episode in progress, the one watched last first
   const watching = [
     ...new Set(
@@ -205,24 +257,25 @@ function SeriesHome({ account, query }: Props) {
     .filter((s) => s !== undefined);
 
   if (playing) {
-    const { episode, all } = playing;
+    const { show, episode, all } = playing;
     const next = all[all.indexOf(episode) + 1];
-    const series =selected?.series_id ;
-    function closePlayer(){
-      const p = loadProgress()[episodeKey(episode.id)];
-        if (!next && p && finished(p) && series !== undefined) forgetSeries(series);
-      setPlaying(null);
 
+    function closePlayer() {
+      const p = loadProgress()[episodeKey(episode.id)];
+      if (!next && p && finished(p)) forgetSeries(show.series_id);
+      setPlaying(null);
     }
     return (
       <Player
-         key={episode.id}
+        key={episode.id}
         url={(start) => episodeUrl(account, episode, start)}
         direct={episode.container_extension === "mp4"}
         duration={episode.info?.duration_secs ?? 0}
         progressKey={episodeKey(episode.id)}
-        series={series}
-        onEnded={() => (next ? setPlaying({ episode: next, all }) : closePlayer())}
+        series={show.series_id}
+        onEnded={() =>
+          next ? setPlaying({ show, episode: next, all }) : closePlayer()
+        }
         onClose={closePlayer}
       />
     );
@@ -234,7 +287,7 @@ function SeriesHome({ account, query }: Props) {
         key={selected.series_id}
         account={account}
         series={selected}
-        onPlay={(episode, all) => setPlaying({ episode, all })}
+        onPlay={(episode, all) => setPlaying({ show: selected, episode, all })}
         copies={copiesOf.get(selected.series_id) ?? [selected]}
         onPick={setSelected}
         onClose={() => setSelected(null)}
@@ -271,6 +324,13 @@ function SeriesHome({ account, query }: Props) {
 
   return (
     <main>
+      <Hero
+        items={featured}
+        slideOf={slideOf}
+        onPlay={playSeries}
+        onInfo={setSelected}
+      />
+
       {watching.length > 0 && (
         <Row title="Continue watching">{cards(watching)}</Row>
       )}

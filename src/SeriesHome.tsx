@@ -22,6 +22,7 @@ import SeriesDetails from "./SeriesDetails";
 import { genreId, genreName } from "./genres";
 import Hero from "./Hero";
 import { playableOf, upNext } from "./episodes";
+import { useReturn } from "./useReturn";
 
 type View = "genre" | "category" | "year";
 
@@ -120,6 +121,13 @@ function SeriesHome({ account, query }: Props) {
     series: Series[];
   } | null>(null);
   const searched = useDeferredValue(query);
+  const remember = useReturn(selected !== null || playing !== null);
+
+  // select opens a series from the list, remembering where the user was in it
+  function select(show: Series) {
+    remember();
+    setSelected(show);
+  }
 
   useEffect(() => {
     let ignore = false;
@@ -207,7 +215,7 @@ function SeriesHome({ account, query }: Props) {
 
   function cards(list: Series[]) {
     return list.map((s) => (
-      <SeriesCard key={s.series_id} series={s} onSelect={setSelected} />
+      <SeriesCard key={s.series_id} series={s} onSelect={select} />
     ));
   }
 
@@ -233,6 +241,7 @@ function SeriesHome({ account, query }: Props) {
   // playSeries plays a series from the hero: where the user stopped, else the first episode.
   // When its episodes cannot be loaded, or none plays in a browser, the details open instead.
   async function playSeries(show: Series) {
+    remember();
     try {
       const info = await getSeriesInfo(account, show);
       const playable = playableOf(info.episodes);
@@ -328,7 +337,7 @@ function SeriesHome({ account, query }: Props) {
         items={featured}
         slideOf={slideOf}
         onPlay={playSeries}
-        onInfo={setSelected}
+        onInfo={select}
       />
 
       {watching.length > 0 && (

@@ -20,6 +20,7 @@ import Grid from "./Grid";
 import { cleanTitle, language } from "./title";
 import { groupCopies } from "./copies";
 import Hero from "./Hero";
+import { useReturn } from "./useReturn";
 
 // isMatch: a football match is never grouped, two matches can share a name
 function isMatch(m: Movie, genres: Genres): boolean {
@@ -52,6 +53,18 @@ function Home({ account, query }: Props) {
     title: string;
     movies: Movie[];
   } | null>(null);
+  const remember = useReturn(selected !== null || playing !== null);
+
+  // select and play open a movie from the list, remembering where the user was in it
+  function select(movie: Movie) {
+    remember();
+    setSelected(movie);
+  }
+
+  function play(movie: Movie) {
+    remember();
+    setPlaying(movie);
+  }
 
   useEffect(() => {
     let ignore = false;
@@ -241,7 +254,7 @@ function Home({ account, query }: Props) {
       <Grid
         items={expanded.movies}
         title={expanded.title}
-        render={(visible) => cards(visible, setSelected)}
+        render={(visible) => cards(visible, select)}
         onClose={() => setExpanded(null)}
       />
     );
@@ -279,7 +292,7 @@ function Home({ account, query }: Props) {
             title={genreName(id)}
             onSeeAll={() => seeAll(genreName(id), inGenre)}
           >
-            {cards(inGenre.slice(0, 20), setSelected)}
+            {cards(inGenre.slice(0, 20), select)}
           </Row>
         ))
       : categories.map((c) => {
@@ -291,7 +304,7 @@ function Home({ account, query }: Props) {
               title={c.category_name}
               onSeeAll={() => seeAll(c.category_name, inCategory)}
             >
-              {cards(inCategory.slice(0, 20), setSelected)}
+              {cards(inCategory.slice(0, 20), select)}
             </Row>
           );
         });
@@ -303,19 +316,19 @@ function Home({ account, query }: Props) {
           <Hero
             items={featured}
             slideOf={slideOf}
-            onPlay={(f) => setPlaying(f.movie)}
-            onInfo={(f) => setSelected(f.movie)}
+            onPlay={(f) => play(f.movie)}
+            onInfo={(f) => select(f.movie)}
           />
 
           {watching.length > 0 && (
-            <Row title="Continue watching">{cards(watching, setPlaying)}</Row>
+            <Row title="Continue watching">{cards(watching, play)}</Row>
           )}
 
           {rows}
         </>
       ) : (
         <div className="results">
-          {cards(results, setSelected)}
+          {cards(results, select)}
           {results.length === 0 && <p>No movies found</p>}
         </div>
       )}

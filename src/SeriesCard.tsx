@@ -7,7 +7,11 @@ type Props = { series :Series , onSelect : (series : Series)=>void};
 function SeriesCard({series , onSelect} : Props){
 
     return (
-        <button className="poster-button" onClick={()=> onSelect(series)}>
+        <button
+            className="poster-button"
+            data-id={`series-${series.series_id}`}
+            onClick={() => onSelect(series)}
+        >
             <Poster name ={series.name} sources={[series.cover]} />
         </button>
     )

@@ -4,6 +4,7 @@ import Home from "./Home";
 import type { Account } from "./api";
 import Nav, { type Section } from "./Nav";
 import SeriesHome from "./SeriesHome";
+import { useSpatialNav } from "./useSpatialNav";
 
 
 
@@ -20,6 +21,7 @@ function savedAccount(): Account | null {
 }
 
 function App() {
+  useSpatialNav();
   const [account, setAccount] = useState<Account | null>(savedAccount);
 
   const [query , setQuery] = useState("");

@@ -21,10 +21,13 @@
   --accent: #e5a50a; /* the brand: logo, main buttons, the selected choice */
   --progress: #e50914; /* how much was watched, the seek bar */
 
+  /* sizes in rem grow with the text: a big TV makes the text bigger (see Screens at the end) */
   --radius: 6px;
-  --gutter: 24px;
-  --header-height: 64px;
-  --poster-width: 140px;
+  --gutter: 1.5rem;
+  --poster-width: 8.75rem;
+  --nav-height: 4rem; /* the bar at the bottom on a phone */
+  --rail: 4.5rem; /* the closed menu on the left */
+  --rail-open: 15rem;
 }
 
 /* ==========================================================================
@@ -58,8 +61,7 @@ body {
   cursor: pointer;
 }
 
-/* the thin outlined button: Sign out, the grid's Back */
-.header-user button,
+/* the thin outlined button: the grid's Back */
 .grid-back {
   padding: 6px 12px;
   border: 1px solid var(--border-strong);
@@ -101,64 +103,180 @@ body {
 }
 
 /* ==========================================================================
-   Header
+   Nav: a bar at the bottom on touch screens; with a mouse, a rail on the left
    ========================================================================== */
 
-.header {
-  position: sticky;
-  top: 0;
+.nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 10;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  height: var(--header-height);
-  padding: 12px var(--gutter);
+  height: var(--nav-height);
+  border-top: 1px solid var(--border);
   background: var(--glass);
   backdrop-filter: blur(8px);
 }
 
-.logo {
-  color: var(--accent);
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: 2px;
+.nav-logo {
+  display: none;
 }
 
-.tabs {
+.nav-search {
   display: flex;
+  flex: 1;
+  align-items: center;
   gap: 4px;
 }
-.tab {
-  padding: 6px 12px;
+
+.nav-item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  padding: 0;
   border: none;
   background: none;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
-.tab.current {
-  color: var(--text-strong);
-  font-weight: 600;
+
+.nav-item.current {
+  color: var(--accent);
 }
 
-.search {
-  flex: 0 1 480px;
-  min-width: 0;
-  margin: 0 16px;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+.nav-item svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* on a phone the search field opens across the top of the screen */
+.nav-field {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: none;
+  box-sizing: border-box;
+  padding: 14px var(--gutter);
+  border: none;
+  border-bottom: 1px solid var(--border);
   background: var(--field);
   color: var(--text-strong);
   font-size: 1rem;
 }
 
-.header-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-muted);
+.nav.searching .nav-field {
+  display: block;
+}
+
+/* the open field covers the top of the page: move the page down under it */
+.nav.searching ~ .page {
+  padding-top: 3.25rem;
+}
+
+/* the page leaves room for the bar */
+.page {
+  padding-bottom: var(--nav-height);
+}
+
+/* a mouse: the rail on the left */
+@media (hover: hover) and (pointer: fine) {
+  .nav {
+    top: 0;
+    right: auto;
+    flex-direction: column;
+    gap: 4px;
+    box-sizing: border-box;
+    width: var(--rail);
+    height: auto;
+    padding: 24px 12px;
+    overflow: hidden;
+    border-top: none;
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.85), transparent);
+    backdrop-filter: none;
+    transition: width 0.25s ease;
+  }
+
+  /* the mouse on it, or the keyboard in it (typing a search, a TV remote): open over the page */
+  .nav:hover,
+  .nav:focus-within {
+    width: var(--rail-open);
+    background: var(--glass);
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
+  }
+
+  .nav-logo {
+    display: block;
+    margin: 0 0 24px 14px;
+    color: var(--accent);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  .nav-search,
+  .nav-item {
+    flex: none;
+  }
+
+  .nav-item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 16px;
+    height: auto;
+    padding: 12px;
+    border-radius: var(--radius);
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .nav-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-strong);
+  }
+
+  /* the words and the field show only while it is open */
+  .nav-label,
+  .nav-field {
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .nav:hover :is(.nav-label, .nav-field),
+  .nav:focus-within :is(.nav-label, .nav-field) {
+    opacity: 1;
+  }
+
+  /* next to the search icon, the field takes the word's place */
+  .nav-search .nav-label {
+    display: none;
+  }
+
+  .nav-field {
+    position: static;
+    display: block;
+    width: 9.5rem;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .nav-out {
+    margin-top: auto;
+  }
+
+  .page {
+    margin-left: var(--rail);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }
 
 /* ==========================================================================
@@ -225,7 +343,14 @@ body {
   cursor: pointer;
   transition: transform 0.2s;
 }
-.poster-button:hover {
+/* grows under the mouse, or when a keyboard or TV remote moves onto it. Not on touch: there a
+   tap leaves :hover stuck on the poster */
+@media (hover: hover) {
+  .poster-button:hover {
+    transform: scale(1.08);
+  }
+}
+.poster-button:focus-visible {
   transform: scale(1.08);
 }
 
@@ -313,6 +438,13 @@ body {
   right: 0;
 }
 
+/* on a touch screen the row is swiped: no arrows */
+@media (hover: none) {
+  .row-arrow {
+    display: none;
+  }
+}
+
 /* Genre / Category / Year above the series rows */
 .views {
   padding: 16px var(--gutter) 0;
@@ -398,7 +530,7 @@ body {
   position: absolute;
   left: var(--gutter);
   bottom: 15%;
-  max-width: 560px;
+  max-width: 35rem;
   z-index: 1;
   animation: hero-in 0.8s ease-out;
 }
@@ -488,10 +620,10 @@ body {
    Grid (See all) and search results
    ========================================================================== */
 
-/* stays under the header while the grid scrolls */
+/* stays at the top while the grid scrolls */
 .grid-head {
   position: sticky;
-  top: var(--header-height);
+  top: 0;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -546,11 +678,11 @@ body {
 .details-body {
   display: flex;
   gap: var(--gutter);
-  max-width: 900px;
-  padding: 40px;
+  max-width: 56rem;
+  padding: 2.5rem;
 }
 .details-body .poster {
-  width: 200px;
+  width: 12.5rem;
   align-self: flex-start;
 }
 .details-meta {
@@ -654,4 +786,129 @@ body {
   color: var(--text-strong);
   font-size: 18px;
   cursor: pointer;
+}
+
+/* ==========================================================================
+   Screens: phones get smaller sizes, big TVs bigger text (every rem grows with it)
+   ========================================================================== */
+
+/* where the keyboard or a TV remote is: a gold frame (the mouse does not show it) */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --gutter: 1rem;
+    --poster-width: 6.75rem;
+  }
+
+  .login {
+    width: auto;
+    margin: 10vh var(--gutter) 0;
+  }
+
+  .row h2 {
+    margin: 16px 0 6px;
+    font-size: 1rem;
+  }
+
+  /* the hero: shorter, the text across the whole width, the dots under it */
+  .hero {
+    height: 56vh;
+    min-height: 360px;
+  }
+
+  .hero::after {
+    background:
+      linear-gradient(to top, var(--bg) 0%, transparent 65%),
+      linear-gradient(to right, rgba(0, 0, 0, 0.6) 0%, transparent 80%);
+  }
+
+  .hero-trailer iframe {
+    width: max(100%, calc(max(56vh, 360px) * 16 / 9));
+  }
+
+  .hero-text {
+    right: var(--gutter);
+    bottom: 40px;
+    max-width: none;
+  }
+
+  .hero-text h1 {
+    font-size: 1.8rem;
+  }
+
+  .hero-plot {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: 0.9rem;
+  }
+
+  .hero-dots {
+    right: 50%;
+    bottom: 14px;
+    transform: translateX(50%);
+  }
+
+  .hero-sound {
+    top: 16px;
+    bottom: auto;
+  }
+
+  .grid-head {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .grid-head h2 {
+    font-size: 1.2rem;
+  }
+
+  /* the details: the poster above the text, darker from the bottom */
+  .details::before {
+    background: linear-gradient(to top, var(--bg) 45%, rgba(17, 17, 17, 0.6));
+  }
+
+  .details-body {
+    flex-direction: column;
+    padding: var(--gutter);
+  }
+
+  .details-body .poster {
+    width: 8.75rem;
+  }
+
+  .episodes {
+    max-height: none;
+  }
+
+  /* a phone has its own volume buttons */
+  .seek {
+    gap: 8px;
+  }
+
+  .seek input.volume {
+    display: none;
+  }
+}
+
+/* big screens and TVs: the same page, everything a bit bigger */
+@media (min-width: 1920px) {
+  html {
+    font-size: 20px;
+  }
+}
+
+@media (min-width: 2560px) {
+  html {
+    font-size: 24px;
+  }
+}
+
+@media (min-width: 3840px) {
+  html {
+    font-size: 32px;
+  }
 }

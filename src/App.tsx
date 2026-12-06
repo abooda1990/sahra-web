@@ -2,7 +2,7 @@ import { useState } from "react";
 import Login from "./Login";
 import Home from "./Home";
 import type { Account } from "./api";
-import Header , {type Section} from "./Header"
+import Nav, { type Section } from "./Nav";
 import SeriesHome from "./SeriesHome";
 
 
@@ -51,7 +51,7 @@ function App() {
   }
     return (
     <>
-      <Header
+      <Nav
         username={account.username}
         section={section}
         onSection={setSection}
@@ -59,11 +59,13 @@ function App() {
         onSearch={setQuery}
         onSignOut={signOut}
       />
-      <div hidden={section !== "movies"}>
-        <Home account={account} query={query} />
-      </div>
-      <div hidden={section !== "series"}>
-        <SeriesHome account={account} query={query} />
+      <div className="page">
+        <div hidden={section !== "movies"}>
+          <Home account={account} query={query} />
+        </div>
+        <div hidden={section !== "series"}>
+          <SeriesHome account={account} query={query} />
+        </div>
       </div>
     </>
   );

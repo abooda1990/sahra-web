@@ -14,6 +14,7 @@ streaming backend (a separate, private project).
 ## Features
 
 **Home**
+
 - [x] Hero with the newest titles: zooming backdrops that fade into each other, and a muted
       YouTube trailer when there is one (IFrame Player API; it stops when scrolled away or on
       the other tab, and respects "reduce motion")
@@ -23,16 +24,19 @@ streaming backend (a separate, private project).
 - [x] Posters from TMDB when the provider has none (found once by the server, then cached)
 
 **Movies**
+
 - [x] Details and video player; mp4 plays directly, other files are remuxed by the server
 - [x] Seeking in any file (own seek bar for remuxed files)
 - [x] Continue watching from where you stopped (saved in `localStorage`)
 
 **Series**
+
 - [x] Rows by genre, category or year; genres and start year from TMDB
 - [x] Seasons and episodes, the next episode plays by itself, across seasons
 - [x] Resume, "Next episode" after a finished one, a finished series leaves Continue watching
 
 **Next**
+
 - [ ] Live channels (mpegts.js)
 - [ ] Arabic and English (RTL)
 - [ ] Mobile layout

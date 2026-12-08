@@ -25,7 +25,7 @@ function App() {
   const [account, setAccount] = useState<Account | null>(savedAccount);
 
   const [query , setQuery] = useState("");
-    const [section, setSection] = useState<Section>("movies");
+  const [section, setSection] = useState<Section>("movies");
 
 
   function signIn(acc: Account) {

@@ -678,7 +678,7 @@ body {
 .details-body {
   display: flex;
   gap: var(--gutter);
-  max-width: 56rem;
+  max-width: 80rem;
   padding: 2.5rem;
 }
 .details-body .poster {
@@ -687,6 +687,23 @@ body {
 }
 .details-meta {
   color: var(--text-muted);
+}
+/* the info takes the room left between the poster and the episodes */
+.details-body > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* the seasons and their episodes, on the right */
+.details-episodes {
+  flex: 0 0 22rem;
+  align-self: flex-start;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: rgba(17, 17, 17, 0.75);
+}
+.details-episodes .copies {
+  margin-top: 0;
 }
 
 .copies {
@@ -705,8 +722,8 @@ body {
 .episodes {
   display: grid;
   gap: 6px;
-  max-height: 50vh;
-  margin: 16px 0;
+  max-height: 70vh;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -864,6 +881,11 @@ body {
 
   .grid-head h2 {
     font-size: 1.2rem;
+  }
+
+  .details-episodes {
+    flex-basis: auto;
+    align-self: stretch;
   }
 
   /* the details: the poster above the text, darker from the bottom */

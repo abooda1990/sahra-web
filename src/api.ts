@@ -128,7 +128,7 @@ export type Series = {
   cover: string;
   category_id: string;
   rating: string;
-  last_modified: string; // seconds since 1970, as text
+  last_modified: string; 
   plot?: string;
   cast?: string;
   genre?: string; // "Crime, Drama"
@@ -151,6 +151,8 @@ export type Episode = {
 export type SeriesInfo = {
   episodes: Record<string, Episode[]>;
 };
+// SeriesGenres maps a series' id to its TMDB TV genres and first year: {"11903": {"genres": [18], "year": 2026}}
+export type SeriesGenres = Record<string, { genres: number[]; year?: number }>;
 
 export function getSeries(account: Account): Promise<Series[]> {
   return list<Series>(account, "get_series");
@@ -167,8 +169,7 @@ export function getSeriesInfo(account: Account, series: Series): Promise<SeriesI
     "the series",
   );
 }
-// SeriesGenres maps a series' id to its TMDB TV genres and first year: {"11903": {"genres": [18], "year": 2026}}
-export type SeriesGenres = Record<string, { genres: number[]; year?: number }>;
+
 
 export function getSeriesGenres(account: Account): Promise<SeriesGenres> {
   return byId(account, "/web/series-genres");

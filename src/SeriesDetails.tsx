@@ -2,7 +2,7 @@ import { getSeriesInfo, type Account, type Episode, type Series } from "./api";
 import { useState, useEffect } from "react";
 import { playableOf, upNext } from "./episodes";
 import { language } from "./title";
-import { episodeKey , loadProgress } from "./progress";
+import { episodeKey, loadProgress } from "./progress";
 
 type Props = {
   account: Account;
@@ -20,8 +20,6 @@ function minutes(episode: Episode): string {
   const secs = episode.info?.duration_secs;
   return secs ? `${Math.round(secs / 60)} min` : "";
 }
-
-
 
 function SeriesDetails({
   account,
@@ -116,19 +114,7 @@ function SeriesDetails({
           )}
           {error && <p>{error}</p>}
           {!episodes && !error && <p>Loading...</p>}
-          {seasons.length > 1 && (
-            <div className="copies">
-              {seasons.map((n) => (
-                <button
-                  key={n}
-                  className={n === season ? "copy current" : "copy"}
-                  onClick={() => setSeason(n)}
-                >
-                  Season {n}
-                </button>
-              ))}
-            </div>
-          )}
+
           {first && (
             <button className="play" onClick={() => onPlay(first, playable)}>
               ▶{" "}
@@ -140,31 +126,51 @@ function SeriesDetails({
               S{first.season} · E{first.episode_num}
             </button>
           )}
-
-          <ol className="episodes">
-            {list.map((e) => (
-              <li key={e.id}>
-                <button
-                  className="episode"
-                  disabled={e.info?.video?.codec_name === "hevc"}
-                  onClick={() => onPlay(e, playable)}
-                >
-                  <span>Episode {e.episode_num}</span>
-                  <span>{minutes(e)}</span>
-                  {progress[episodeKey(e.id)] && (
-                    <div className="progress">
-                      <div
-                        style={{
-                          width: `${(progress[episodeKey(e.id)].time / progress[episodeKey(e.id)].duration) * 100}%`,
-                        }}
-                      />
-                    </div>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ol>
         </div>
+        {episodes && (
+          <aside className="details-episodes">
+            {seasons.length > 1 && (
+              <div className="copies">
+                {seasons.map((n) => (
+                  <button
+                    key={n}
+                    className={n === season ? "copy current" : "copy"}
+                    onClick={() => setSeason(n)}
+                  >
+                    Season {n}
+                  </button>
+                ))}
+                 
+                </div>
+              )}
+                
+                <ol className="episodes">
+                  {list.map((e) => (
+                    <li key={e.id}>
+                      <button
+                        className="episode"
+                        disabled={e.info?.video?.codec_name === "hevc"}
+                        onClick={() => onPlay(e, playable)}
+                      >
+                        <span>Episode {e.episode_num}</span>
+                        <span>{minutes(e)}</span>
+                        {progress[episodeKey(e.id)] && (
+                          <div className="progress">
+                            <div
+                              style={{
+                                width: `${(progress[episodeKey(e.id)].time / progress[episodeKey(e.id)].duration) * 100}%`,
+                              }}
+                            />
+                          </div>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              
+            
+          </aside>
+        )}
       </div>
     </div>
   );

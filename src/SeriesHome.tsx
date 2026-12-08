@@ -164,7 +164,9 @@ function SeriesHome({ account, query }: Props) {
     () => groupCopies(newest, (s) => s.name, rank),
     [newest],
   );
+
   const unique = useMemo(() => copies.map((group) => group[0]), [copies]);
+  
   const copiesOf = useMemo(() => {
     const map = new Map<number, Series[]>();
     for (const group of copies) {
@@ -345,13 +347,13 @@ function SeriesHome({ account, query }: Props) {
       )}
 
       <div className="views">
-        {views.map((v) => (
+        {views.map(({id , label}) => (
           <button
-            key={v.id}
-            className={v.id === view ? "copy current" : "copy"}
-            onClick={() => setView(v.id)}
+            key={id}
+            className={id === view ? "copy current" : "copy"}
+            onClick={() => setView(id)}
           >
-            {v.label}
+            {label}
           </button>
         ))}
       </div>

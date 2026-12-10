@@ -23,14 +23,12 @@ import { genreId, genreName } from "./genres";
 import Hero from "./Hero";
 import { playableOf, upNext } from "./episodes";
 import { useReturn } from "./useReturn";
+import { useT } from "./i18n";
 
 type View = "genre" | "category" | "year";
 
-const views: { id: View; label: string }[] = [
-  { id: "genre", label: "Genre" },
-  { id: "category", label: "Category" },
-  { id: "year", label: "Year" },
-];
+// the ways to group the rows; each one is also its button's text key
+const views: View[] = ["genre", "category", "year"];
 
 // groupBy puts each series in every group keysOf gives it, keeping the order of the list
 function groupBy(
@@ -63,10 +61,10 @@ function genreIds(series: Series, extra: SeriesGenres): number[] {
   return [...new Set(fromText)];
 }
 
-// genresOf gives the row a series goes in: its first genre, so it shows in one row only
+// genresOf gives the row a series goes in: its first genre's id, so it shows in one row only.
+// "0" is Other. The row keys are ids, not names, so they stay the same in every language.
 function genresOf(series: Series, extra: SeriesGenres): string[] {
-  const ids = genreIds(series, extra);
-  return [ids.length > 0 ? genreName(ids[0]) : "Other"];
+  return [String(genreIds(series, extra)[0] ?? 0)];
 }
 
 // startYear is the year the series started: the provider's ("2020-03-23" -> "2020"), else TMDB's
@@ -76,14 +74,15 @@ function startYear(series: Series, extra: SeriesGenres): string | undefined {
   return year ? String(year) : undefined;
 }
 
-// yearOf gives the row a series goes in by year
+// yearOf gives the row a series goes in by year: "" when the year is not known
 function yearOf(series: Series, extra: SeriesGenres): string[] {
-  return [startYear(series, extra) ?? "Other"];
+  return [startYear(series, extra) ?? ""];
 }
 
-// otherLast is 1 for the "Other" row, so sorting by it puts that row at the bottom
-function otherLast(title: string): number {
-  return title === "Other" ? 1 : 0;
+// otherLast is 1 for the row of the series with no genre ("0") or no year (""), so sorting by it
+// puts that row at the bottom
+function otherLast(key: string): number {
+  return key === "0" || key === "" ? 1 : 0;
 }
 
 //rank : the copy to show is the lowest :Arabic first, the extension is per episode, so unlike the
@@ -104,6 +103,7 @@ type Props = { account: Account; query: string };
 // SeriesHome shows the series in rows (by genre, category or year, the user picks), the newest
 // first in each row, and searches them by name
 function SeriesHome({ account, query }: Props) {
+  const { lang, t } = useT();
   const [series, setSeries] = useState<Series[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [extra, setExtra] = useState<SeriesGenres>({});
@@ -215,6 +215,13 @@ function SeriesHome({ account, query }: Props) {
     [unique],
   );
 
+  // titleOf turns a row's key into its title in the user's language
+  function titleOf(key: string): string {
+    if (view === "genre") return genreName(Number(key), lang);
+    if (view === "year") return key || t("other");
+    return key; // a category: the provider's name
+  }
+
   function cards(list: Series[]) {
     return list.map((s) => (
       <SeriesCard key={s.series_id} series={s} onSelect={select} />
@@ -229,7 +236,7 @@ function SeriesHome({ account, query }: Props) {
       title: cleanTitle(s.name).title,
       meta: [
         startYear(s, extra),
-        ids.length > 0 ? genreName(ids[0]) : "",
+        ids.length > 0 ? genreName(ids[0], lang) : "",
         rating > 0 ? `★ ${rating}` : "",
       ]
         .filter(Boolean)
@@ -302,14 +309,14 @@ function SeriesHome({ account, query }: Props) {
         copies={copiesOf.get(selected.series_id) ?? [selected]}
         onPick={setSelected}
         onClose={() => setSelected(null)}
-        genres={genreIds(selected, extra).map((id) => genreName(id))}
+        genres={genreIds(selected, extra).map((id) => genreName(id, lang))}
         year={startYear(selected, extra)}
       />
     );
   }
 
   if (error) return <p>{error}</p>;
-  if (categories.length === 0) return <p>Loading...</p>;
+  if (categories.length === 0) return <p>{t("loading")}</p>;
 
   if (expanded && query.trim() === "") {
     return (
@@ -327,7 +334,7 @@ function SeriesHome({ account, query }: Props) {
       <main>
         <div className="results">
           {cards(results)}
-          {results.length === 0 && <p>No series found</p>}
+          {results.length === 0 && <p>{t("noSeries")}</p>}
         </div>
       </main>
     );
@@ -343,26 +350,26 @@ function SeriesHome({ account, query }: Props) {
       />
 
       {watching.length > 0 && (
-        <Row title="Continue watching">{cards(watching)}</Row>
+        <Row title={t("continueWatching")}>{cards(watching)}</Row>
       )}
 
       <div className="views">
-        {views.map(({id , label}) => (
+        {views.map((id) => (
           <button
             key={id}
             className={id === view ? "copy current" : "copy"}
             onClick={() => setView(id)}
           >
-            {label}
+            {t(id)}
           </button>
         ))}
       </div>
-      {rows.map(([title, list]) => (
+      {rows.map(([key, list]) => (
         <Row
-          key={title}
-          title={title}
+          key={key}
+          title={titleOf(key)}
           onSeeAll={() => {
-            setExpanded({ title, series: list });
+            setExpanded({ title: titleOf(key), series: list });
             window.scrollTo(0, 0);
           }}
         >

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { finished, loadProgress, saveProgress } from "./progress";
-
+import { useT } from "./i18n";
 
 type Props = {
   url: (start: number) => string;
@@ -26,7 +26,8 @@ function clock(sec: number): string {
 // Anything else comes from ffmpeg with no length and no seeking, so a jump asks url for a new
 // stream from that second.
 function Player({ url, direct, duration, progressKey, series, onEnded, onClose }: Props) {
-    const stored = loadProgress()[progressKey];
+  const { t } = useT();
+  const stored = loadProgress()[progressKey];
   // a finished episode starts again from the beginning
   const saved = stored && !finished(stored) ? stored : undefined;
 
@@ -88,7 +89,7 @@ function Player({ url, direct, duration, progressKey, series, onEnded, onClose }
   return (
     <div className="player" ref={box}>
       <button className="player-back" onClick={onClose}>
-        ← Back
+        {t("back")}
       </button>
       <video
         ref={video}

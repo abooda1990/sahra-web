@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect,useState } from "react";
+import { LangContext } from "./i18n";
+import type { Lang } from "./genres";
 import Login from "./Login";
 import Home from "./Home";
 import type { Account } from "./api";
@@ -20,13 +22,37 @@ function savedAccount(): Account | null {
   }
 }
 
+const langKey = "sahra.lang" ;
+
+//saveLang is the language picked last time, else the browser' s
+function savedLang () : Lang {
+  try{
+    const saved = localStorage.getItem(langKey);
+    if (saved === "en" || saved === "ar") return saved
+
+  }catch{
+      // storage blocked: fall back to the browser's language
+  }
+  return navigator.language.startsWith("ar") ? "ar" : "en" ;
+}
+
 function App() {
   useSpatialNav();
   const [account, setAccount] = useState<Account | null>(savedAccount);
 
   const [query , setQuery] = useState("");
   const [section, setSection] = useState<Section>("movies");
+  const [lang , setLang] = useState<Lang>(savedLang)
 
+  useEffect(()=>{
+    document.documentElement.lang = lang ;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      try {
+      localStorage.setItem(langKey, lang);
+    } catch {
+      // storage blocked: the language is kept until the next refresh
+    }
+  },[lang]);
 
   function signIn(acc: Account) {
     try {
@@ -49,10 +75,15 @@ function App() {
   }
 
   if (!account) {
-    return <Login onLogin={signIn} />;
+    return(
+      <LangContext value={lang}>
+        <Login onLogin={signIn} />
+      </LangContext>
+    )
+     
   }
     return (
-    <>
+    <LangContext value={lang}>
       <Nav
         username={account.username}
         section={section}
@@ -60,6 +91,7 @@ function App() {
         query={query}
         onSearch={setQuery}
         onSignOut={signOut}
+        onLang={setLang}
       />
       <div className="page">
         <div hidden={section !== "movies"}>
@@ -69,7 +101,7 @@ function App() {
           <SeriesHome account={account} query={query} />
         </div>
       </div>
-    </>
+    </LangContext>
   );
 
 }

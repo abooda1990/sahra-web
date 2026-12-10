@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMovieInfo, type Account, type Movie, type MovieInfo } from "./api";
 import { language } from "./title";
+import { useT } from "./i18n";
 
 type Props = {
   account: Account;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 function Details({ account, movie, copies, onPick, onPlay, onClose }: Props) {
+  const { t } = useT();
   const [info, setInfo] = useState<MovieInfo["info"] | null>(null);
   const [error, setError] = useState("");
 
@@ -40,7 +42,7 @@ function Details({ account, movie, copies, onPick, onPlay, onClose }: Props) {
   return (
     <div className="details" style={{ backgroundImage: `url(${backdrop})` }}>
       <button className="details-back" onClick={onClose}>
-        ← Back
+        {t("back")}
       </button>
       <div className="details-body">
         <img className="poster" src={movie.stream_icon} alt={movie.name} />
@@ -48,16 +50,16 @@ function Details({ account, movie, copies, onPick, onPlay, onClose }: Props) {
           <h1 dir="auto">{movie.name}</h1>
           <p className="details-meta">{meta}</p>
           {error && <p> {error}</p>}
-          {!info && !error && <p>Loading...</p>}
+          {!info && !error && <p>{t("loading")}</p>}
           {info?.plot && <p dir="auto">{info.plot}</p>}
           {info?.cast && (
             <p dir="auto">
-              <b>Cast:</b> <span dir="auto">{info.cast}</span>
+              <b>{t("cast")}</b> <span dir="auto">{info.cast}</span>
             </p>
           )}
           {info?.director && (
             <p>
-              <b>Director:</b> {info.director}
+              <b>{t("director")}</b> {info.director}
             </p>
           )}
           {copies.length > 1 && (
@@ -70,7 +72,7 @@ function Details({ account, movie, copies, onPick, onPlay, onClose }: Props) {
                   }
                   onClick={() => onPick(c)}
                 >
-                  {language(c.name) || "Other"} ·{" "}
+                  {language(c.name) || t("other")} ·{" "}
                   {c.container_extension.toUpperCase()}
                 </button>
               ))}
@@ -81,10 +83,10 @@ function Details({ account, movie, copies, onPick, onPlay, onClose }: Props) {
             onClick={onPlay}
             disabled={!info || !canPlay}
           >
-            ▶ Play
+            ▶ {t("play")}
           </button>
           {info && !canPlay && (
-            <p>This movie can't play in a browser (H.265).</p>
+            <p>{t("cantPlay")}</p>
           )}
         </div>
       </div>

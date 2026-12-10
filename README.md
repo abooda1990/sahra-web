@@ -35,11 +35,8 @@ streaming backend (a separate, private project).
 - [x] Seasons and episodes, the next episode plays by itself, across seasons
 - [x] Resume, "Next episode" after a finished one, a finished series leaves Continue watching
 
-**Next**
 
-- [ ] Live channels (mpegts.js)
-- [ ] Arabic and English (RTL)
-- [ ] Mobile layout
+
 
 ## How it fits together
 

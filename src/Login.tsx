@@ -1,9 +1,11 @@
 import { useState, type SubmitEvent } from "react";
 import { login, type Account } from "./api";
+import { useT } from "./i18n";
 
 type Props = { onLogin: (account: Account) => void };
 
 function Login({ onLogin }: Props) {
+  const { t } = useT();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,19 +26,19 @@ function Login({ onLogin }: Props) {
   }
 
   return (
-    <form  className="login" onSubmit={handleSubmit}>
+    <form className="login" onSubmit={handleSubmit}>
       <input
-        placeholder="Username"
+        placeholder={t("username")}
         value={username}
         onChange={(e) => setUsername(e.target.value)}
       />
       <input
         type="password"
-        placeholder="Password"
+        placeholder={t("password")}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <button disabled={busy}>{busy ? "signing in..." : "sign in"}</button>
+      <button disabled={busy}>{busy ? t("signingIn") : t("signIn")}</button>
       {error && <p>{error}</p>}
     </form>
   );

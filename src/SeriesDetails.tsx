@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { playableOf, upNext } from "./episodes";
 import { language } from "./title";
 import { episodeKey, loadProgress } from "./progress";
+import { useT } from "./i18n";
 
 type Props = {
   account: Account;
@@ -15,10 +16,10 @@ type Props = {
   onClose: () => void;
 };
 
-//minutes gives an episode's length as "43"min, or "" when the provider does not know it
-function minutes(episode: Episode): string {
+// minutes gives an episode's length in minutes, 0 when the provider does not know it
+function minutes(episode: Episode): number {
   const secs = episode.info?.duration_secs;
-  return secs ? `${Math.round(secs / 60)} min` : "";
+  return secs ? Math.round(secs / 60) : 0;
 }
 
 function SeriesDetails({
@@ -31,6 +32,7 @@ function SeriesDetails({
   onPlay,
   onClose,
 }: Props) {
+  const { t } = useT();
   const [episodes, setEpisodes] = useState<Record<string, Episode[]> | null>(
     null,
   );
@@ -83,7 +85,7 @@ function SeriesDetails({
       style={{ backgroundImage: `url(${series.cover})` }}
     >
       <button className="details-back" onClick={onClose}>
-        ← Back
+        {t("back")}
       </button>
       <div className="details-body">
         <img className="poster" src={series.cover} alt={series.name} />
@@ -101,7 +103,7 @@ function SeriesDetails({
                   title={c.name}
                   onClick={() => onPick(c)}
                 >
-                  {language(c.name) || "Other"}
+                  {language(c.name) || t("other")}
                 </button>
               ))}
             </div>
@@ -109,20 +111,22 @@ function SeriesDetails({
           {series.plot && <p dir="auto">{series.plot}</p>}
           {series.cast && (
             <p dir="auto">
-              <b>Cast:</b> {series.cast}
+              <b>{t("cast")}</b> {series.cast}
             </p>
           )}
           {error && <p>{error}</p>}
-          {!episodes && !error && <p>Loading...</p>}
+          {!episodes && !error && <p>{t("loading")}</p>}
 
           {first && (
             <button className="play" onClick={() => onPlay(first, playable)}>
               ▶{" "}
-              {!resume
-                ? "Play"
-                : progress[episodeKey(resume.id)]
-                  ? "Resume"
-                  : "Next"}{" "}
+              {t(
+                !resume
+                  ? "play"
+                  : progress[episodeKey(resume.id)]
+                    ? "resume"
+                    : "next",
+              )}{" "}
               S{first.season} · E{first.episode_num}
             </button>
           )}
@@ -137,14 +141,12 @@ function SeriesDetails({
                     className={n === season ? "copy current" : "copy"}
                     onClick={() => setSeason(n)}
                   >
-                    Season {n}
+                    {t("season", { n })}
                   </button>
                 ))}
-                 
-                </div>
-              )}
-                
-                <ol className="episodes">
+              </div>
+            )}
+            <ol className="episodes">
                   {list.map((e) => (
                     <li key={e.id}>
                       <button
@@ -152,8 +154,10 @@ function SeriesDetails({
                         disabled={e.info?.video?.codec_name === "hevc"}
                         onClick={() => onPlay(e, playable)}
                       >
-                        <span>Episode {e.episode_num}</span>
-                        <span>{minutes(e)}</span>
+                        <span>{t("episode", { n: e.episode_num })}</span>
+                        <span>
+                          {minutes(e) > 0 && t("minutes", { n: minutes(e) })}
+                        </span>
                         {progress[episodeKey(e.id)] && (
                           <div className="progress">
                             <div

@@ -21,6 +21,7 @@ import { cleanTitle, language } from "./title";
 import { groupCopies } from "./copies";
 import Hero from "./Hero";
 import { useReturn } from "./useReturn";
+import { useT } from "./i18n";
 
 // isMatch: a football match is never grouped, two matches can share a name
 function isMatch(m: Movie, genres: Genres): boolean {
@@ -41,6 +42,7 @@ type Featured = { movie: Movie; info: MovieInfo["info"] };
 type Props = { account: Account; query: string };
 
 function Home({ account, query }: Props) {
+  const { lang, t } = useT();
   const [movies, setMovies] = useState<Movie[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [genres, setGenres] = useState<Genres>({});
@@ -226,7 +228,7 @@ function Home({ account, query }: Props) {
   }
 
   if (error) return <p>{error}</p>;
-  if (categories.length === 0) return <p>Loading...</p>;
+  if (categories.length === 0) return <p>{t("loading")}</p>;
 
   const progress = loadProgress();
 
@@ -273,7 +275,7 @@ function Home({ account, query }: Props) {
       title: cleanTitle(movie.name).title,
       meta: [
         info.year,
-        genreName(genres[String(movie.stream_id)]?.[0] ?? 0),
+        genreName(genres[String(movie.stream_id)]?.[0] ?? 0, lang),
         rating > 0 ? `★ ${rating}` : "",
       ]
         .filter(Boolean)
@@ -289,8 +291,8 @@ function Home({ account, query }: Props) {
       ? byGenre.map(([id, inGenre]) => (
           <Row
             key={id}
-            title={genreName(id)}
-            onSeeAll={() => seeAll(genreName(id), inGenre)}
+            title={genreName(id, lang)}
+            onSeeAll={() => seeAll(genreName(id, lang), inGenre)}
           >
             {cards(inGenre.slice(0, 20), select)}
           </Row>
@@ -321,7 +323,7 @@ function Home({ account, query }: Props) {
           />
 
           {watching.length > 0 && (
-            <Row title="Continue watching">{cards(watching, play)}</Row>
+            <Row title={t("continueWatching")}>{cards(watching, play)}</Row>
           )}
 
           {rows}
@@ -329,7 +331,7 @@ function Home({ account, query }: Props) {
       ) : (
         <div className="results">
           {cards(results, select)}
-          {results.length === 0 && <p>No movies found</p>}
+          {results.length === 0 && <p>{t("noMovies")}</p>}
         </div>
       )}
     </main>

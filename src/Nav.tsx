@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Film, LogOut, Search, Tv, type LucideIcon } from "lucide-react";
-
+import { Film, Languages, LogOut, Search, Tv, type LucideIcon } from "lucide-react";
+import { useT } from "./i18n";
+import type { Lang } from "./genres";
 export type Section = "movies" | "series";
 
-const sections: { id: Section; label: string; Icon: LucideIcon }[] = [
-  { id: "movies", label: "Movies", Icon: Film },
-  { id: "series", label: "Series", Icon: Tv },
+const sections: { id: Section; Icon: LucideIcon }[] = [
+  { id: "movies", Icon: Film },
+  { id: "series", Icon: Tv },
 ];
 
 type Props = {
@@ -15,12 +16,22 @@ type Props = {
   onSignOut: () => void;
   section: Section;
   onSection: (section: Section) => void;
+  onLang: (lang: Lang) => void;
 };
 
 // Nav is the app's menu, the same HTML on every screen: the CSS makes it a bar at the bottom on
 // touch screens, and with a mouse a thin rail on the left that opens over the page when the
 // mouse comes onto it (or the keyboard, or a TV remote, moves into it).
-function Nav({ username, query, onSearch, onSignOut, section, onSection }: Props) {
+function Nav({
+  username,
+  query,
+  onSearch,
+  onSignOut,
+  section,
+  onSection,
+  onLang,
+}: Props) {
+  const { lang, t } = useT();
   const [searching, setSearching] = useState(false);
   const fieldRef = useRef<HTMLInputElement>(null);
 
@@ -35,25 +46,25 @@ function Nav({ username, query, onSearch, onSignOut, section, onSection }: Props
   }
 
   function signOut() {
-    if (window.confirm(`Sign out ${username}?`)) onSignOut();
+    if (window.confirm(t("signOutAsk", { name: username }))) onSignOut();
   }
 
   return (
     <nav className={searching ? "nav searching" : "nav"}>
       <span className="nav-logo">
-        S<span className="nav-label">AHRA</span>
+       <span className="nav-label">SAHRA</span>
       </span>
 
       <div className="nav-search">
-        <button className="nav-item" onClick={openSearch} aria-label="Search">
+        <button className="nav-item" onClick={openSearch} aria-label={t("search")}>
           <Search />
-          <span className="nav-label">Search</span>
+          <span className="nav-label">{t("search")}</span>
         </button>
         <input
           ref={fieldRef}
           className="nav-field"
           type="search"
-          placeholder="Search"
+          placeholder={t("search")}
           dir="auto"
           value={query}
           onChange={(e) => onSearch(e.target.value)}
@@ -63,7 +74,7 @@ function Nav({ username, query, onSearch, onSignOut, section, onSection }: Props
         />
       </div>
 
-      {sections.map(({ id, label, Icon }) => (
+      {sections.map(({ id, Icon }) => (
         <button
           key={id}
           className={id === section ? "nav-item current" : "nav-item"}
@@ -71,13 +82,20 @@ function Nav({ username, query, onSearch, onSignOut, section, onSection }: Props
           onClick={() => onSection(id)}
         >
           <Icon />
-          <span className="nav-label">{label}</span>
+          <span className="nav-label">{t(id)}</span>
         </button>
       ))}
+      <button
+        className="nav-item"
+        onClick={() => onLang(lang === "ar" ? "en" : "ar")}
+      >
+        <Languages />
+        <span className="nav-label">{t("otherLang")}</span>
+      </button>
 
       <button className="nav-item nav-out" onClick={signOut} title={username}>
         <LogOut />
-        <span className="nav-label">Sign out</span>
+        <span className="nav-label">{t("signOut")}</span>
       </button>
     </nav>
   );

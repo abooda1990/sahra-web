@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useT } from "./i18n";
 
 type Props<T> = {
   title: string;
@@ -14,6 +15,7 @@ const page = 40;
 // It does not know what the items are: render draws the ones to show.
 
 function Grid<T>({ title, items, render, onClose }: Props<T>) {
+  const { t } = useT();
   const [shown, setShown] = useState(page);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -34,10 +36,10 @@ function Grid<T>({ title, items, render, onClose }: Props<T>) {
     <main>
       <div className="grid-head">
         <button className="grid-back" onClick={onClose}>
-          ← Back
+          {t("back")}
         </button>
         <h2 dir="auto">{title}</h2>
-        <span className="grid-count">{items.length} movies</span>
+        <span className="grid-count">{t("titles", { n: items.length })}</span>
       </div>
       <div className="results">{render(items.slice(0, shown))}</div>
       {shown < items.length && <div ref={endRef} />}

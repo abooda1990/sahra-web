@@ -26,8 +26,16 @@
   --gutter: 1.5rem;
   --poster-width: 8.75rem;
   --nav-height: 4rem; /* the bar at the bottom on a phone */
-  --rail: 4.5rem; /* the closed menu on the left */
+  --rail: 4.5rem; /* the closed menu at the start of the line */
   --rail-open: 15rem;
+
+  /* gradients darken the start side (under the text); a gradient has no logical direction */
+  --to-end: to right;
+}
+
+/* Arabic: the start of a line is on the right */
+:root[dir="rtl"] {
+  --to-end: to left;
 }
 
 /* ==========================================================================
@@ -103,14 +111,14 @@ body {
 }
 
 /* ==========================================================================
-   Nav: a bar at the bottom on touch screens; with a mouse, a rail on the left
+   Nav: a bar at the bottom on touch screens; with a mouse, a rail at the start (left, or
+   right in Arabic). Sides are logical (inline-start/end) so the page turns with the language.
    ========================================================================== */
 
 .nav {
   position: fixed;
-  right: 0;
+  inset-inline: 0;
   bottom: 0;
-  left: 0;
   z-index: 10;
   display: flex;
   height: var(--nav-height);
@@ -159,8 +167,7 @@ body {
 .nav-field {
   position: fixed;
   top: 0;
-  right: 0;
-  left: 0;
+  inset-inline: 0;
   display: none;
   box-sizing: border-box;
   padding: 14px var(--gutter);
@@ -185,11 +192,11 @@ body {
   padding-bottom: var(--nav-height);
 }
 
-/* a mouse: the rail on the left */
+/* a mouse: the rail at the start */
 @media (hover: hover) and (pointer: fine) {
   .nav {
     top: 0;
-    right: auto;
+    inset-inline-end: auto;
     flex-direction: column;
     gap: 4px;
     box-sizing: border-box;
@@ -198,7 +205,7 @@ body {
     padding: 24px 12px;
     overflow: hidden;
     border-top: none;
-    background: linear-gradient(to right, rgba(0, 0, 0, 0.85), transparent);
+    background: linear-gradient(var(--to-end), rgba(0, 0, 0, 0.85), transparent);
     backdrop-filter: none;
     transition: width 0.25s ease;
   }
@@ -273,7 +280,7 @@ body {
   }
 
   .page {
-    margin-left: var(--rail);
+    margin-inline-start: var(--rail);
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -357,8 +364,7 @@ body {
 /* how much of it was watched, at the bottom of the poster */
 .progress {
   position: absolute;
-  left: 6px;
-  right: 6px;
+  inset-inline: 6px;
   bottom: 6px;
   height: 4px;
   overflow: hidden;
@@ -431,11 +437,15 @@ body {
 .row-body:hover .row-arrow {
   opacity: 1;
 }
-.row-arrow.left {
-  left: 0;
+.row-arrow.start {
+  inset-inline-start: 0;
 }
-.row-arrow.right {
-  right: 0;
+.row-arrow.end {
+  inset-inline-end: 0;
+}
+/* in Arabic the arrows swap sides, so they point the other way */
+:root[dir="rtl"] .row-arrow {
+  transform: scaleX(-1);
 }
 
 /* on a touch screen the row is swiped: no arrows */
@@ -504,7 +514,7 @@ body {
 
 .hero-sound {
   position: absolute;
-  right: var(--gutter);
+  inset-inline-end: var(--gutter);
   bottom: calc(15% + 32px);
   z-index: 1;
   width: 40px;
@@ -516,19 +526,19 @@ body {
   cursor: pointer;
 }
 
-/* dark at the bottom (into the rows) and on the left (under the text) */
+/* dark at the bottom (into the rows) and at the start (under the text) */
 .hero::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
     linear-gradient(to top, var(--bg) 0%, transparent 45%),
-    linear-gradient(to right, rgba(0, 0, 0, 0.85) 0%, transparent 60%);
+    linear-gradient(var(--to-end), rgba(0, 0, 0, 0.85) 0%, transparent 60%);
 }
 
 .hero-text {
   position: absolute;
-  left: var(--gutter);
+  inset-inline-start: var(--gutter);
   bottom: 15%;
   max-width: 35rem;
   z-index: 1;
@@ -567,7 +577,7 @@ body {
 
 .hero-dots {
   position: absolute;
-  right: var(--gutter);
+  inset-inline-end: var(--gutter);
   bottom: 15%;
   z-index: 1;
   display: flex;
@@ -659,12 +669,12 @@ body {
   background-repeat: no-repeat;
   background-size: cover;
 }
-/* darkens the picture on the left, where the text is */
+/* darkens the picture at the start, where the text is */
 .details::before {
   content: "";
   position: fixed;
   inset: 0;
-  background: linear-gradient(to right, var(--bg) 35%, rgba(17, 17, 17, 0.6));
+  background: linear-gradient(var(--to-end), var(--bg) 35%, rgba(17, 17, 17, 0.6));
 }
 
 .details-back,
@@ -769,18 +779,18 @@ body {
 .player-back {
   position: absolute;
   top: 16px;
-  left: 16px;
+  inset-inline-start: 16px;
   z-index: 1;
 }
 
 /* our own bar for a movie that is not an mp4: play, time, seek, volume, fullscreen */
 .seek {
   position: absolute;
-  left: 16px;
-  right: 16px;
+  inset-inline: 16px;
   bottom: 16px;
   z-index: 1;
   display: flex;
+  direction: ltr; /* time runs left to right in every language, like on YouTube */
   align-items: center;
   gap: 12px;
   padding: 8px 14px;
@@ -840,7 +850,7 @@ body {
   .hero::after {
     background:
       linear-gradient(to top, var(--bg) 0%, transparent 65%),
-      linear-gradient(to right, rgba(0, 0, 0, 0.6) 0%, transparent 80%);
+      linear-gradient(var(--to-end), rgba(0, 0, 0, 0.6) 0%, transparent 80%);
   }
 
   .hero-trailer iframe {
@@ -848,7 +858,7 @@ body {
   }
 
   .hero-text {
-    right: var(--gutter);
+    inset-inline-end: var(--gutter);
     bottom: 40px;
     max-width: none;
   }
@@ -864,9 +874,9 @@ body {
   }
 
   .hero-dots {
-    right: 50%;
+    inset-inline: 0;
     bottom: 14px;
-    transform: translateX(50%);
+    justify-content: center;
   }
 
   .hero-sound {

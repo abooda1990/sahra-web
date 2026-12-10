@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Trailer from "./Trailer";
+import { useT } from "./i18n";
 
 // Slide is what the hero shows for one item
 export type Slide = {
@@ -29,6 +30,7 @@ const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 // slowly zooming and fading into the next. When an item has a trailer it plays over the
 // picture, muted, and the next slide waits for its end. The dots jump to one.
 function Hero<T>({ items, slideOf, onPlay, onInfo }: Props<T>) {
+  const { t } = useT();
   const [index, setIndex] = useState(0);
   const [trailer, setTrailer] = useState<TrailerState>("waiting");
   const [muted, setMuted] = useState(true);
@@ -109,10 +111,10 @@ function Hero<T>({ items, slideOf, onPlay, onInfo }: Props<T>) {
         )}
         <div className="hero-buttons">
           <button className="play" onClick={() => onPlay(item)}>
-            ▶ Play
+            ▶ {t("play")}
           </button>
           <button className="hero-info" onClick={() => onInfo(item)}>
-            ⓘ More info
+            ⓘ {t("moreInfo")}
           </button>
         </div>
       </div>
@@ -121,7 +123,7 @@ function Hero<T>({ items, slideOf, onPlay, onInfo }: Props<T>) {
         <button
           className="hero-sound"
           onClick={() => setMuted((m) => !m)}
-          aria-label={muted ? "Sound on" : "Sound off"}
+          aria-label={t(muted ? "soundOn" : "soundOff")}
         >
           {muted ? "🔇" : "🔊"}
         </button>
@@ -134,7 +136,7 @@ function Hero<T>({ items, slideOf, onPlay, onInfo }: Props<T>) {
               key={i}
               className={i === current ? "hero-dot current" : "hero-dot"}
               onClick={() => goTo(i)}
-              aria-label={`Slide ${i + 1}`}
+              aria-label={t("slide", { n: i + 1 })}
             />
           ))}
         </div>

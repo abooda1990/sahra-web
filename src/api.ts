@@ -128,7 +128,7 @@ export type Series = {
   cover: string;
   category_id: string;
   rating: string;
-  last_modified: string; 
+  last_modified: string; // seconds since 1970
   plot?: string;
   cast?: string;
   genre?: string; // "Crime, Drama"
@@ -153,6 +153,7 @@ export type SeriesInfo = {
 };
 // SeriesGenres maps a series' id to its TMDB TV genres and first year: {"11903": {"genres": [18], "year": 2026}}
 export type SeriesGenres = Record<string, { genres: number[]; year?: number }>;
+
 
 export function getSeries(account: Account): Promise<Series[]> {
   return list<Series>(account, "get_series");
@@ -179,8 +180,17 @@ export function getSeriesGenres(account: Account): Promise<SeriesGenres> {
    Links to play
    ========================================================================== */
 
+// playsHLS: Safari (on an iPhone above all) plays a video only when it can ask for any piece of it,
+// which the one remuxed stream cannot give, so it gets HLS: the file cut into short pieces. Every
+// browser on an iPhone is Safari inside (vendor Apple). Others keep the one stream, which works
+// for them, even when they say they could play HLS too.
+const playsHLS =
+  navigator.vendor.startsWith("Apple") &&
+  document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== "";
+
 // vodUrl gives the link to play a movie or an episode. An mp4 is played as is (the browser seeks);
-// anything else goes through ffmpeg on /web/, which starts at `start` seconds.
+// anything else goes through ffmpeg, which starts at `start` seconds: as HLS for a browser that
+// plays it, else as one fragmented MP4 stream on /web/.
 function vodUrl(
   account: Account,
   kind: "movie" | "series",
@@ -192,6 +202,9 @@ function vodUrl(
   const pass = encodeURIComponent(account.password);
   if (ext === "mp4") {
     return `/${kind}/${user}/${pass}/${id}.mp4`;
+  }
+  if (playsHLS) {
+    return `/web/hls/${kind}/${user}/${pass}/${id}.${ext}/${start}/index.m3u8`;
   }
   const t = start > 0 ? `&t=${start}` : "";
   return `/web/${kind}/${user}/${pass}/${id}.mp4?ext=${ext}${t}`;

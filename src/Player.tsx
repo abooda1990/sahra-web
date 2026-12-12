@@ -25,21 +25,32 @@ function clock(sec: number): string {
 // browser can seek in it (an mp4), duration is the length for our own bar (0 when not known).
 // Anything else comes from ffmpeg with no length and no seeking, so a jump asks url for a new
 // stream from that second.
-function Player({ url, direct, duration, progressKey, series, onEnded, onClose }: Props) {
+function Player({
+  url,
+  direct,
+  duration,
+  progressKey,
+  series,
+  onEnded,
+  onClose,
+}: Props) {
   const { t } = useT();
   const stored = loadProgress()[progressKey];
   // a finished episode starts again from the beginning
   const saved = stored && !finished(stored) ? stored : undefined;
 
-  const [offset, setOffset] = useState(direct ? 0 : Math.floor(saved?.time ?? 0));
+  const [offset, setOffset] = useState(
+    direct ? 0 : Math.floor(saved?.time ?? 0),
+  );
   const [now, setNow] = useState(offset);
   const lastSave = useRef(0);
   const dragging = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
+  const retries = useRef(0);
 
   // jump starts a new stream at `to`. The same offset means the same link, so load() asks again.
   function jump(to: number) {
@@ -67,10 +78,24 @@ function Player({ url, direct, duration, progressKey, series, onEnded, onClose }
     else v.pause();
   }
 
-  // fullscreen on the whole player (not only the video) so our bar stays visible
+  // recover starts a stream that broke again from where the user is: the server stops ffmpeg after
+  // 10 minutes without a request (a long pause), or the network dropped. At most twice in a row,
+  // so a file that cannot play does not loop; playing again resets the count.
+  function recover() {
+    if (direct || retries.current >= 2) return;
+    retries.current++;
+    jump(Math.floor(now));
+  }
+
+  // fullscreen on the whole player (not only the video) so our bar stays visible. An iPhone
+  // can only put the video itself in fullscreen, with its own controls.
   function fullscreen() {
+    const v = video.current as
+      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+      | null;
     if (document.fullscreenElement) document.exitFullscreen();
-    else box.current?.requestFullscreen();
+    else if (box.current?.requestFullscreen) box.current.requestFullscreen();
+    else v?.webkitEnterFullscreen?.();
   }
 
   function save(video: HTMLVideoElement, at: boolean) {
@@ -96,10 +121,13 @@ function Player({ url, direct, duration, progressKey, series, onEnded, onClose }
         src={url(offset)}
         controls={direct}
         autoPlay
+        playsInline
         onClick={direct ? undefined : toggle}
         onLoadedMetadata={(e) => resume(e.currentTarget)}
         onTimeUpdate={(e) => save(e.currentTarget, false)}
         onPlay={() => setPaused(false)}
+        onPlaying={() => (retries.current = 0)}
+        onError={recover}
         onPause={(e) => {
           setPaused(true);
           save(e.currentTarget, true);
